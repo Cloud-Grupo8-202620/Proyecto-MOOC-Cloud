@@ -5,6 +5,7 @@ import (
 	"context"
 	_ "embed"
 	"fmt"
+	"io"
 	"net/url"
 	"strings"
 	"time"
@@ -168,6 +169,12 @@ func PublicObjectURL(bucket, objectKey string) string {
 // DownloadToFile descarga un objeto a un archivo local (uso del worker).
 func (c *Client) DownloadToFile(bucket, objectKey, destPath string) error {
 	return c.mc.FGetObject(context.Background(), bucket, objectKey, destPath, minio.GetObjectOptions{})
+}
+
+// Open devuelve el contenido de un objeto como flujo, sin copiarlo a disco. Los
+// errores de la petición aparecen en la primera lectura.
+func (c *Client) Open(ctx context.Context, bucket, objectKey string) (io.ReadCloser, error) {
+	return c.mc.GetObject(ctx, bucket, objectKey, minio.GetObjectOptions{})
 }
 
 // DeleteFile elimina un objeto (cuarentena tras hallazgo de malware).

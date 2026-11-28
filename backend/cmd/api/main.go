@@ -36,7 +36,7 @@ import (
 )
 
 // openAPIJSON es la especificación OpenAPI 3.1 generada con swag.
-// Se regenera con: swag init -g main.go -o docs --ot json,yaml --v3.1 --packageName docs
+// Cómo regenerarla: docs/README.md.
 //
 //go:embed docs/openapi.json
 var openAPIJSON []byte

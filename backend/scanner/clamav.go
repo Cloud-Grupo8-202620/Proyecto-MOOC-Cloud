@@ -1,12 +1,12 @@
-package main
+package scanner
 
 import (
 	"bufio"
+	"context"
 	"encoding/binary"
 	"fmt"
 	"io"
 	"net"
-	"os"
 	"strings"
 	"time"
 )
@@ -25,30 +25,38 @@ func writeAll(conn net.Conn, b []byte) error {
 	return nil
 }
 
-// ScanFile envía un archivo local a clamd vía INSTREAM usando solo stdlib.
+const (
+	// idleTimeout acota cada tramo enviado: un archivo grande puede tardar
+	// minutos, pero clamd no puede quedarse sin aceptar datos.
+	idleTimeout = 60 * time.Second
+	// verdictTimeout es la espera del veredicto tras enviar todo el contenido.
+	verdictTimeout = 5 * time.Minute
+)
+
+// ScanStream envía un contenido a clamd vía INSTREAM usando solo stdlib.
 // Retorna infected=true con el nombre del virus si clamd reporta FOUND.
 // Cualquier error de conexión/protocolo es error (el llamador reintenta → DLQ).
-func ScanFile(host, filePath string) (infected bool, virus string, err error) {
-	conn, err := net.DialTimeout("tcp", host, 10*time.Second)
+func ScanStream(ctx context.Context, host string, content io.Reader) (infected bool, virus string, err error) {
+	dialer := net.Dialer{Timeout: 10 * time.Second}
+	conn, err := dialer.DialContext(ctx, "tcp", host)
 	if err != nil {
 		return false, "", err
 	}
 	defer conn.Close()
-	_ = conn.SetDeadline(time.Now().Add(60 * time.Second))
+	// Cancelar el contexto (timeout de la función) desbloquea lecturas y escrituras.
+	stop := context.AfterFunc(ctx, func() { _ = conn.Close() })
+	defer stop()
 
+	_ = conn.SetDeadline(time.Now().Add(idleTimeout))
 	if err := writeAll(conn, []byte("zINSTREAM\x00")); err != nil {
 		return false, "", err
 	}
-	f, err := os.Open(filePath)
-	if err != nil {
-		return false, "", err
-	}
-	defer f.Close()
 	buf := make([]byte, chunkSize)
 	var hdr [4]byte
 	for {
-		n, rerr := f.Read(buf)
+		n, rerr := content.Read(buf)
 		if n > 0 {
+			_ = conn.SetDeadline(time.Now().Add(idleTimeout))
 			binary.BigEndian.PutUint32(hdr[:], uint32(n))
 			if err := writeAll(conn, hdr[:]); err != nil {
 				return false, "", err
@@ -61,9 +69,10 @@ func ScanFile(host, filePath string) (infected bool, virus string, err error) {
 			break
 		}
 		if rerr != nil {
-			return false, "", rerr
+			return false, "", fmt.Errorf("leer contenido: %w", rerr)
 		}
 	}
+	_ = conn.SetDeadline(time.Now().Add(verdictTimeout))
 	if err := writeAll(conn, []byte{0, 0, 0, 0}); err != nil {
 		return false, "", err
 	}

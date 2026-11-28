@@ -1,11 +1,10 @@
-package main
+package scanner
 
 import (
+	"context"
 	"encoding/binary"
 	"io"
 	"net"
-	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -59,11 +58,7 @@ func scanWithFake(t *testing.T, content string) (bool, string, error) {
 	defer ln.Close()
 	done := make(chan struct{})
 	go func() { defer close(done); fakeClamd(t, ln) }()
-	path := filepath.Join(t.TempDir(), "sample.bin")
-	if err := os.WriteFile(path, []byte(content), 0600); err != nil {
-		t.Fatal(err)
-	}
-	infected, virus, err := ScanFile(ln.Addr().String(), path)
+	infected, virus, err := ScanStream(context.Background(), ln.Addr().String(), strings.NewReader(content))
 	<-done
 	return infected, virus, err
 }
@@ -90,10 +85,8 @@ func TestScanFileInfected(t *testing.T) {
 }
 
 func TestScanFileUnreachable(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "x.bin")
-	_ = os.WriteFile(path, []byte("x"), 0600)
-	// Puerto cerrado: debe ser error (el worker reintenta → DLQ, fail-closed).
-	if _, _, err := ScanFile("127.0.0.1:1", path); err == nil {
+	// Puerto cerrado: debe ser error (la función reintenta, fail-closed).
+	if _, _, err := ScanStream(context.Background(), "127.0.0.1:1", strings.NewReader("x")); err == nil {
 		t.Fatal("se esperaba error de conexión")
 	}
 }

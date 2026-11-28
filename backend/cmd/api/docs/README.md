@@ -10,10 +10,11 @@ con descripciones en español. Se **genera** desde anotaciones `swag` en el cód
 # Instalar el generador (versión pineada, fuera del go.mod)
 go install github.com/swaggo/swag/v2/cmd/swag@v2.0.0-rc6
 
-# Generar desde backend/ (swag emite swagger.json por defecto)
+# Generar desde backend/ (swag emite swagger.json por defecto). -d incluye la
+# raíz del módulo para encontrar las anotaciones de los demás paquetes.
 cd backend
-swag init -g main.go -o docs --ot json --v3.1 --packageName docs
-mv docs/swagger.json docs/openapi.json
+swag init -d cmd/api,. -g main.go -o cmd/api/docs --ot json --v3.1 --packageName docs
+mv cmd/api/docs/swagger.json cmd/api/docs/openapi.json
 ```
 
 El CI (`openapi-check`) regenera y falla si el spec commiteado deriva del código.

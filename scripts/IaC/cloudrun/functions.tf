@@ -32,9 +32,9 @@ data "archive_file" "scan_fn" {
   output_path = "${path.module}/.terraform/scan-fn-source.zip"
   excludes = [
     "worker",
-    "docs",
     "integration",
     "main",
+    "cmd",
     "Dockerfile",
     "functions/scanfn/Dockerfile",
     "**/*_test.go",
@@ -56,9 +56,13 @@ resource "google_storage_bucket" "function_source" {
     log_object_prefix = "fn-src/"
   }
 
+  versioning {
+    enabled = true
+  }
+
   lifecycle_rule {
     condition {
-      age = 30
+      days_since_noncurrent_time = 7
     }
     action {
       type = "Delete"
@@ -107,11 +111,6 @@ resource "google_cloudfunctions2_function" "scan" {
     entry_point       = "ScanMedia"
     service_account   = google_service_account.role["scan_build"].id
     docker_repository = google_artifact_registry_repository.functions.id
-
-    # Paquete de la función dentro del módulo Go de backend/.
-    environment_variables = {
-      GOOGLE_FUNCTION_SOURCE = "./functions/scanfn"
-    }
 
     source {
       storage_source {

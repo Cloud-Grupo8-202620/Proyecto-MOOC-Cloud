@@ -26,6 +26,17 @@ variable "name_prefix" {
   }
 }
 
+variable "environment" {
+  description = "Etiqueta environment de los recursos"
+  type        = string
+  default     = "entrega5"
+
+  validation {
+    condition     = can(regex("^[a-z0-9_-]{1,63}$", var.environment))
+    error_message = "environment debe ser una etiqueta válida de Google Cloud."
+  }
+}
+
 variable "image_tag" {
   description = "Etiqueta publicada en Artifact Registry por scripts/publish_images.sh"
   type        = string
@@ -240,7 +251,7 @@ variable "scan_fn_runtime" {
 }
 
 variable "scan_fn_memory" {
-  description = "Memoria de la función (descarga el original a /tmp, que cuenta como memoria)"
+  description = "Memoria de la función (el original se transmite a ClamAV sin pasar por /tmp)"
   type        = string
   default     = "1Gi"
 }

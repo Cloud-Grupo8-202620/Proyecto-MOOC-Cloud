@@ -1,7 +1,7 @@
 locals {
   labels = {
     project     = var.name_prefix
-    environment = "entrega4"
+    environment = var.environment
     managed_by  = "terraform"
   }
 

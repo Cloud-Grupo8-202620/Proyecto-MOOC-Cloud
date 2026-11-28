@@ -1,19 +1,14 @@
-# Terraform — Entrega 4 (Cloud Run + Pub/Sub)
+# Terraform — Cloud Run, Pub/Sub y Cloud Function (entrega 5)
 
-Root autocontenido para desplegar la plataforma MOOC en `proyecto-2-cloud-509714`.
-No comparte estado con `scripts/IaC`, que corresponde a la entrega 3 (IaaS). El
-prefijo `mooc4` evita colisiones con recursos antiguos.
+Root autocontenido de la plataforma MOOC. No comparte estado con `scripts/IaC`
+(entrega 3, IaaS). La guía completa, con estado remoto y recursos existentes,
+está en [docs/entrega5/despliegue.md](../../../docs/entrega5/despliegue.md).
 
 ```
-Cloud Run frontend (nginx, 0–3)
-        │ proxy /api
-Cloud Run backend (Go, 0–3) ──publish──> Pub/Sub topic media-jobs
-        │                                      │ push OIDC
-        ├── Cloud SQL PostgreSQL               ▼
-        ├── Memorystore Redis          Cloud Run worker (0–3)
-        ├── Cloud Storage                     ├── Cloud SQL
-        └── VM soporte (ClamAV/Mailpit)       ├── Cloud Storage
-                                               └── VM soporte (ClamAV)
+Cloud Run frontend ──/api──> Cloud Run backend
+                               ├─ media-scan ─Eventarc─> Cloud Function ──> ClamAV
+                               │                              │ media-jobs
+                               └─ media-jobs ─push OIDC─> Cloud Run worker
 ```
 
 ## Requisitos
@@ -30,8 +25,8 @@ gcloud config set project proyecto-2-cloud-509714
 ```
 
 Terraform habilita `run`, `pubsub`, `redis`, `sqladmin`, `servicenetworking`,
-`storage`, `secretmanager`, `artifactregistry`, `iam`, `compute`, `logging` y
-`monitoring`.
+`storage`, `secretmanager`, `artifactregistry`, `iam`, `compute`, `logging`,
+`monitoring`, `cloudresourcemanager`, `cloudfunctions`, `cloudbuild` y `eventarc`.
 
 ## Despliegue en dos fases
 
@@ -88,6 +83,8 @@ gcloud compute ssh mooc4-support --zone us-central1-a --tunnel-through-iap \
 | `region` / `zone` | Región y zona | `us-central1` / `us-central1-a` |
 | `name_prefix` | Prefijo de recursos | `mooc4` |
 | `image_tag` | Etiqueta de Artifact Registry | — |
+| `environment` | Etiqueta de los recursos | `entrega5` |
+| `scan_fn_*` | Runtime, memoria, timeout, escala y reintentos de la función | ver `variables.tf` |
 | `frontend_min_instances` / `frontend_max_instances` | Escala del frontend | `0` / `3` |
 | `backend_min_instances` / `backend_max_instances` | Escala del backend | `0` / `3` |
 | `worker_min_instances` / `worker_max_instances` | Escala del worker | `0` / `3` |
@@ -110,7 +107,8 @@ gcloud compute ssh mooc4-support --zone us-central1-a --tunnel-through-iap \
 - Dead-letter: `mooc4-media-jobs-dlq`, 5 intentos; suscripción de inspección
   `mooc4-media-jobs-dlq-sub`.
 
-El backend y el worker publican con `roles/pubsub.publisher` sobre el topic.
+El escaneo usa el topic `mooc4-media-scan`, cuya suscripción administra
+Eventarc. En `media-jobs` publican el backend y la función; el worker no publica.
 La cuenta push solo tiene `roles/run.invoker` sobre el worker; el worker no tiene
 binding `allUsers`.
 
@@ -121,6 +119,8 @@ binding `allUsers`.
 - `mooc4-redis-password` (AUTH de Memorystore)
 - `mooc4-backend-s3-access-key` / `mooc4-backend-s3-secret-key`
 - `mooc4-worker-s3-access-key` / `mooc4-worker-s3-secret-key`
+- `mooc4-scan-s3-access-key` / `mooc4-scan-s3-secret-key`
+- `mooc4-mailpit-auth`
 - `mooc4-admin-password`
 
 Cada cuenta de servicio solo puede leer los secretos que usa. El estado local de

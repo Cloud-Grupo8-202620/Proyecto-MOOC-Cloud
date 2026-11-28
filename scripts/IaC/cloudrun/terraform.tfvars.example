@@ -7,6 +7,7 @@ image_tag = "CAMBIAR_POR_LA_ETIQUETA"
 
 # Valores por defecto: us-central1, prefijo mooc4, máximo 3 por servicio.
 # Ajustar solo si se documenta en la evidencia.
+# environment           = "entrega5"
 # backend_min_instances = 1
 # frontend_min_instances = 0
 # worker_min_instances = 0

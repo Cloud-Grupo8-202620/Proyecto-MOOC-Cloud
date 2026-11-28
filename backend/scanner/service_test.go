@@ -4,7 +4,9 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"os"
+	"strings"
 	"testing"
 	"time"
 
@@ -21,12 +23,12 @@ type fakeStore struct {
 	err       error
 }
 
-func (f *fakeStore) DownloadToFile(_, _, dest string) error {
+func (f *fakeStore) Open(context.Context, string, string) (io.ReadCloser, error) {
 	f.downloads++
 	if f.err != nil {
-		return f.err
+		return nil, f.err
 	}
-	return os.WriteFile(dest, []byte("contenido"), 0o600)
+	return io.NopCloser(strings.NewReader("contenido")), nil
 }
 
 func (f *fakeStore) DeleteFile(_, key string) error {
@@ -109,14 +111,16 @@ func estado(t *testing.T, db *gorm.DB, id uint) courses.Resource {
 	return r
 }
 
-func limpio(string, string) (bool, string, error)   { return false, "", nil }
-func infectado(string, string) (bool, string, error) { return true, "Eicar", nil }
+func limpio(context.Context, string, io.Reader) (bool, string, error) { return false, "", nil }
+func infectado(context.Context, string, io.Reader) (bool, string, error) {
+	return true, "Eicar", nil
+}
 
 func TestScanLimpioEncadenaTranscodeUnaVez(t *testing.T) {
 	db := newDB(t)
 	r := nuevoRecurso(t, db, courses.ResourceTypeVideo)
 	store, q := &fakeStore{}, &fakeQueue{}
-	s := &Service{DB: db, Store: store, Queue: q, ScanFile: limpio}
+	s := &Service{DB: db, Store: store, Queue: q, Scan: limpio}
 	p := queue.ScanPayload{ResourceID: r.ID, ObjectKey: r.ObjectKey, TranscodeKey: "transcode-res-1"}
 
 	if err := s.Handle(context.Background(), p); err != nil {
@@ -142,7 +146,7 @@ func TestScanInfectadoEliminaYNoReencadena(t *testing.T) {
 	db := newDB(t)
 	r := nuevoRecurso(t, db, courses.ResourceTypeVideo)
 	store, q := &fakeStore{}, &fakeQueue{}
-	s := &Service{DB: db, Store: store, Queue: q, ScanFile: infectado}
+	s := &Service{DB: db, Store: store, Queue: q, Scan: infectado}
 	p := queue.ScanPayload{ResourceID: r.ID, ObjectKey: r.ObjectKey}
 
 	for i := 0; i < 2; i++ {
@@ -163,7 +167,9 @@ func TestClamavCaidoEsTransitorioYNoCambiaEstado(t *testing.T) {
 	db := newDB(t)
 	r := nuevoRecurso(t, db, courses.ResourceTypeVideo)
 	s := &Service{DB: db, Store: &fakeStore{}, Queue: &fakeQueue{},
-		ScanFile: func(string, string) (bool, string, error) { return false, "", errors.New("connection refused") }}
+		Scan: func(context.Context, string, io.Reader) (bool, string, error) {
+			return false, "", errors.New("connection refused")
+		}}
 	err := s.Handle(context.Background(), queue.ScanPayload{ResourceID: r.ID, ObjectKey: r.ObjectKey})
 	if err == nil || IsPermanent(err) {
 		t.Fatalf("se esperaba error transitorio, llegó %v", err)
@@ -175,7 +181,7 @@ func TestClamavCaidoEsTransitorioYNoCambiaEstado(t *testing.T) {
 
 func TestRecursoInexistenteEsPermanente(t *testing.T) {
 	db := newDB(t)
-	s := &Service{DB: db, Store: &fakeStore{}, Queue: &fakeQueue{}, ScanFile: limpio}
+	s := &Service{DB: db, Store: &fakeStore{}, Queue: &fakeQueue{}, Scan: limpio}
 	err := s.Handle(context.Background(), queue.ScanPayload{ResourceID: 999, ObjectKey: "x"})
 	if !IsPermanent(err) {
 		t.Fatalf("se esperaba error permanente, llegó %v", err)
@@ -186,7 +192,7 @@ func TestDocumentoLimpioNoPublicaTranscode(t *testing.T) {
 	db := newDB(t)
 	r := nuevoRecurso(t, db, courses.ResourceTypePDF)
 	q := &fakeQueue{}
-	s := &Service{DB: db, Store: &fakeStore{}, Queue: q, ScanFile: limpio}
+	s := &Service{DB: db, Store: &fakeStore{}, Queue: q, Scan: limpio}
 	if err := s.Handle(context.Background(), queue.ScanPayload{ResourceID: r.ID, ObjectKey: r.ObjectKey}); err != nil {
 		t.Fatal(err)
 	}
@@ -204,5 +210,30 @@ func TestMarkFailed(t *testing.T) {
 	got := estado(t, db, r.ID)
 	if got.ScanStatus != courses.ScanFailed || got.ProcessingStatus != courses.ProcessingFailed {
 		t.Fatalf("estado = %+v", got)
+	}
+}
+
+func TestMarkFailedConservaVeredictoYRecursoListo(t *testing.T) {
+	db := newDB(t)
+	r := nuevoRecurso(t, db, courses.ResourceTypeVideo)
+	s := &Service{DB: db}
+	set := func(scan, processing string) {
+		if err := db.Model(&r).Updates(map[string]interface{}{"scan_status": scan, "processing_status": processing}).Error; err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, c := range []struct{ scan, processing, wantScan, wantProcessing string }{
+		{courses.ScanClean, courses.ProcessingPending, courses.ScanClean, courses.ProcessingFailed},
+		{courses.ScanInfected, courses.ProcessingFailed, courses.ScanInfected, courses.ProcessingFailed},
+		{courses.ScanClean, courses.ProcessingReady, courses.ScanClean, courses.ProcessingReady},
+	} {
+		set(c.scan, c.processing)
+		if err := s.MarkFailed(r.ID); err != nil {
+			t.Fatal(err)
+		}
+		got := estado(t, db, r.ID)
+		if got.ScanStatus != c.wantScan || got.ProcessingStatus != c.wantProcessing {
+			t.Fatalf("%s/%s -> %s/%s", c.scan, c.processing, got.ScanStatus, got.ProcessingStatus)
+		}
 	}
 }

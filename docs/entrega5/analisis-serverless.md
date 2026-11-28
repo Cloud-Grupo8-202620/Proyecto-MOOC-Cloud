@@ -54,6 +54,7 @@ Se evaluaron las dos tareas del worker (`media.scan` y `media.transcode`):
 2. Una reentrega de un archivo **infectado** no hace nada.
 3. Un fallo **transitorio** (ClamAV, Cloud SQL, Storage) devuelve error → Eventarc reintenta con backoff; el estado solo cambia después de que ClamAV responde.
 4. Un fallo **permanente** se confirma para no entrar en bucle.
-5. Pasada la ventana `SCAN_MAX_EVENT_AGE`, el recurso queda `failed` y el mensaje se confirma. Es el equivalente a la DLQ, porque Eventarc no permite configurar `max_delivery_attempts` en su suscripción.
+5. Un arranque fallido (Cloud SQL, Storage o Pub/Sub) no se memoriza: la siguiente entrega vuelve a conectar.
+6. Pasada la ventana `SCAN_MAX_EVENT_AGE`, el recurso queda `failed` (sin sobrescribir un veredicto ya persistido ni degradar un recurso `ready`) y el mensaje se confirma. Es el equivalente a la DLQ, porque Eventarc no permite configurar `max_delivery_attempts` en su suscripción.
 
 Pruebas: `backend/scanner/service_test.go` (cada caso anterior contra PostgreSQL) y `backend/functions/scanfn/function_test.go`.

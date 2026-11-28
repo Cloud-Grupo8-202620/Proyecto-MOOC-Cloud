@@ -7,9 +7,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"log"
-	"os"
-	"path/filepath"
 
 	"github.com/DiegoMunevar2007/Proyecto-1-Cloud.git/courses"
 	"github.com/DiegoMunevar2007/Proyecto-1-Cloud.git/queue"
@@ -35,7 +34,7 @@ func IsPermanent(err error) bool {
 
 // ObjectStore es la parte de Cloud Storage que usa el escaneo.
 type ObjectStore interface {
-	DownloadToFile(bucket, objectKey, destPath string) error
+	Open(ctx context.Context, bucket, objectKey string) (io.ReadCloser, error)
 	DeleteFile(bucket, objectKey string) error
 }
 
@@ -44,8 +43,8 @@ type TranscodeQueue interface {
 	EnqueueTranscode(ctx context.Context, p queue.TranscodePayload, idempotencyKey string) (string, error)
 }
 
-// Scan es una función de escaneo de archivo; la real habla con clamd por TCP.
-type Scan func(host, filePath string) (infected bool, virus string, err error)
+// Scan analiza un contenido; la implementación real habla con clamd por TCP.
+type Scan func(ctx context.Context, host string, content io.Reader) (infected bool, virus string, err error)
 
 // Service ejecuta la tarea media.scan.
 type Service struct {
@@ -53,8 +52,8 @@ type Service struct {
 	Store    ObjectStore
 	Queue    TranscodeQueue
 	ClamHost string
-	// ScanFile es sustituible en pruebas; por defecto usa ScanFile (clamd).
-	ScanFile Scan
+	// Scan es sustituible en pruebas; por defecto usa ScanStream (clamd).
+	Scan Scan
 }
 
 // Handle verifica el original con ClamAV y, si está limpio y es multimedia,
@@ -84,22 +83,19 @@ func (s *Service) Handle(ctx context.Context, p queue.ScanPayload) error {
 		return nil
 	}
 
-	tmpDir, err := os.MkdirTemp("", fmt.Sprintf("scan-%d-", r.ID))
+	// El original va de Cloud Storage a clamd sin pasar por disco: en una función
+	// /tmp consume memoria y las cargas llegan a 2 GiB.
+	original, err := s.Store.Open(ctx, storage.BucketOriginals, p.ObjectKey)
 	if err != nil {
-		return err
+		return fmt.Errorf("abrir original: %w", err)
 	}
-	defer os.RemoveAll(tmpDir)
+	defer original.Close()
 
-	srcPath := filepath.Join(tmpDir, "original.bin")
-	if err := s.Store.DownloadToFile(storage.BucketOriginals, p.ObjectKey, srcPath); err != nil {
-		return fmt.Errorf("descarga original: %w", err)
-	}
-
-	scan := s.ScanFile
+	scan := s.Scan
 	if scan == nil {
-		scan = ScanFile
+		scan = ScanStream
 	}
-	infected, virus, err := scan(s.ClamHost, srcPath)
+	infected, virus, err := scan(ctx, s.ClamHost, original)
 	if err != nil {
 		return fmt.Errorf("clamav: %w", err)
 	}
@@ -124,15 +120,19 @@ func (s *Service) Handle(ctx context.Context, p queue.ScanPayload) error {
 }
 
 // MarkFailed deja el recurso como fallido cuando el evento ya no se puede
-// reintentar (agotó su ventana). Equivale al dead-letter del worker.
+// reintentar (agotó su ventana). Equivale al dead-letter del worker. No degrada
+// un recurso ya listo ni borra un veredicto de ClamAV ya persistido.
 func (s *Service) MarkFailed(id uint) error {
 	if id == 0 {
 		return nil
 	}
-	return s.DB.Model(&courses.Resource{}).Where("id = ?", id).Updates(map[string]interface{}{
-		"processing_status": courses.ProcessingFailed,
-		"scan_status":       courses.ScanFailed,
-	}).Error
+	return s.DB.Model(&courses.Resource{}).
+		Where("id = ? AND processing_status <> ?", id, courses.ProcessingReady).
+		Updates(map[string]interface{}{
+			"processing_status": courses.ProcessingFailed,
+			"scan_status": gorm.Expr("CASE WHEN scan_status = ? THEN ? ELSE scan_status END",
+				courses.ScanPending, courses.ScanFailed),
+		}).Error
 }
 
 // enqueueTranscodeIfMedia encadena el transcode solo para video/audio.

@@ -90,8 +90,10 @@ run "permisos_minimos_de_la_funcion" {
   command = plan
 
   assert {
-    condition     = length([for k, v in local.scan_fn_bucket_roles : k if v.role == "roles/storage.objectAdmin"]) == 1
-    error_message = "La función solo administra objetos del bucket de originales"
+    condition = (
+      [for k, v in local.scan_fn_bucket_roles : k if v.role != "roles/storage.legacyBucketReader"] == ["originals/objectUser"]
+    )
+    error_message = "La función solo accede a objetos del bucket de originales y sin administrarlos"
   }
 
   assert {

@@ -173,7 +173,7 @@ locals {
   # almacenamiento comprueba que existan los tres buckets al arrancar, por eso
   # recibe además lectura de metadatos en hls y public (como el worker).
   scan_fn_bucket_roles = {
-    "originals/objectAdmin"        = { bucket = google_storage_bucket.originals.name, role = "roles/storage.objectAdmin" }
+    "originals/objectUser"         = { bucket = google_storage_bucket.originals.name, role = "roles/storage.objectUser" }
     "originals/legacyBucketReader" = { bucket = google_storage_bucket.originals.name, role = "roles/storage.legacyBucketReader" }
     "hls/legacyBucketReader"       = { bucket = google_storage_bucket.hls.name, role = "roles/storage.legacyBucketReader" }
     "public/legacyBucketReader"    = { bucket = google_storage_bucket.public.name, role = "roles/storage.legacyBucketReader" }

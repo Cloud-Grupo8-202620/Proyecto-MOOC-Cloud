@@ -3,8 +3,12 @@ package scanfn
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"testing"
+	"time"
 
+	"github.com/DiegoMunevar2007/Proyecto-1-Cloud.git/queue"
+	"github.com/DiegoMunevar2007/Proyecto-1-Cloud.git/scanner"
 	"github.com/cloudevents/sdk-go/v2/event"
 )
 
@@ -44,5 +48,48 @@ func TestEventoSinCuerpoSeConfirma(t *testing.T) {
 	_ = e.SetData(event.ApplicationJSON, json.RawMessage(`"texto"`))
 	if err := ScanMedia(context.Background(), e); err != nil {
 		t.Fatalf("se esperaba nil, llegó %v", err)
+	}
+}
+
+// Un arranque fallido no puede dejar la instancia inservible: cada entrega
+// vuelve a intentarlo y, mientras dure la ventana, se devuelve error.
+func TestArranqueFallidoSeReintenta(t *testing.T) {
+	llamadas := 0
+	original := build
+	t.Cleanup(func() { build, svc = original, nil })
+	svc = nil
+	build = func(context.Context) (*scanner.Service, error) {
+		llamadas++
+		if llamadas == 1 {
+			return nil, errors.New("cloud sql no disponible")
+		}
+		return &scanner.Service{}, nil
+	}
+
+	var d messagePublishedData
+	d.Message.Attributes = map[string]string{"type": "media.scan"}
+	d.Message.Data = []byte(`{}`) // incompleto: con servicio listo se confirma
+	d.Message.PublishTime = time.Now()
+
+	if err := ScanMedia(context.Background(), evento(t, d)); err == nil {
+		t.Fatal("primera entrega: se esperaba error para reintentar")
+	}
+	for i := 0; i < 2; i++ {
+		if err := ScanMedia(context.Background(), evento(t, d)); err != nil {
+			t.Fatalf("entrega posterior: %v", err)
+		}
+	}
+	if llamadas != 2 {
+		t.Fatalf("arranques = %d, se esperaban 2 (uno fallido y uno reutilizado)", llamadas)
+	}
+}
+
+// Sin base de datos no se puede persistir el fallo, así que no se confirma ni
+// siquiera con la ventana vencida.
+func TestVentanaVencidaSinBaseDeDatosNoConfirma(t *testing.T) {
+	causa := errors.New("cloud sql no disponible")
+	err := giveUpIfExpired(nil, queue.ScanPayload{ResourceID: 1}, "m", time.Now().Add(-48*time.Hour), causa)
+	if !errors.Is(err, causa) {
+		t.Fatalf("se esperaba la causa, llegó %v", err)
 	}
 }

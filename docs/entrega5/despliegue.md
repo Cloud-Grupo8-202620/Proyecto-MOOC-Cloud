@@ -84,10 +84,11 @@ Pruebas sin cuenta de GCP: `terraform fmt -check -recursive && terraform validat
 
 ## 7. Limitaciones y riesgos conocidos
 
-- El build de la función en Cloud Build (runtime `go126`) se confirma en el primer `apply`.
+- En el primer despliegue desde cero, la creación del trigger puede fallar con un 403 mientras se propagan los permisos de Eventarc. Se resuelve repitiendo `terraform plan` y `apply`.
+- ClamAV tarda unos 3 minutos en cargar firmas al encender la VM; mientras tanto los escaneos se reintentan. Si se cambia `support_startup.sh`, hay que reiniciar la VM para que se ejecute.
+- La ruta TUS (`/api/v1/uploads`) responde 500 contra Cloud Storage (`SignatureDoesNotMatch`). La interfaz usa URL firmada; queda pendiente.
 - Eventarc administra la suscripción de la función: sin DLQ por intentos (se usa la ventana `scan_fn_max_event_age`). Si Cloud SQL no responde, el fallo no se puede persistir y el mensaje se sigue reintentando.
 - La función transmite el original a ClamAV sin guardarlo en disco, pero ClamAV conserva sus límites de tamaño (`StreamMaxLength`, `MaxFileSize`), que no se han ajustado a las cargas de hasta 2 GiB. Probar con un archivo grande antes de confiar en el resultado.
-- La regla de firewall a ClamAV filtra por etiqueta de origen (`scanfn`). La documentación de Direct VPC egress indica que las etiquetas no aplican en reglas de entrada; verificar la conexión tras desplegar y, si falla, usar `source_ranges` con la subred.
 - La cuenta de build tiene `roles/cloudbuild.builds.builder` en el proyecto.
 - Con `scan_fn_max_instances = 3` y concurrencia 1 la función usa como máximo 3 conexiones a Cloud SQL (el presupuesto de 25 está validado en `variables.tf`).
 - La VM de soporte (ClamAV) sigue siendo un punto único de falla.

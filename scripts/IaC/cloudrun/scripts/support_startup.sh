@@ -26,6 +26,21 @@ MAILPIT_UI_PASSWORD="$(printf '%s' "${SECRET_JSON}" | tr -d '[:space:]' | sed -n
 [ -n "${MAILPIT_UI_PASSWORD}" ] || { echo "no se pudo leer la contraseña de Mailpit" >&2; exit 1; }
 MAILPIT_UI_AUTH="viewer:${MAILPIT_UI_PASSWORD}"
 
+# En el primer arranque Cloud NAT puede tardar en dar salida a Internet; sin
+# reintentos la descarga falla y la VM queda sin ClamAV ni Mailpit.
+pull() {
+  for i in $(seq 1 30); do
+    docker pull -q "$1" && return 0
+    echo "descarga de $1 fallida (intento ${i}); reintento en 10 s" >&2
+    sleep 10
+  done
+  return 1
+}
+
+echo "==> descargando imágenes"
+pull clamav/clamav:stable
+pull axllent/mailpit
+
 echo "==> preparando volúmenes"
 docker volume create mooc-clamav >/dev/null
 docker volume create mooc-mailpit >/dev/null

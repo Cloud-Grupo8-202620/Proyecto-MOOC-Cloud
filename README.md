@@ -2,14 +2,15 @@
 
 API Go + procesamiento asíncrono, frontend React/Vite, PostgreSQL, Memorystore, ClamAV y almacenamiento de objetos: **tres servicios Cloud Run**, una **Cloud Run function** de segunda generación para el escaneo antimalware y **Pub/Sub** como mensajería, desplegados con Terraform.
 
-**Estado:** entrega 5 desplegada con Terraform y verificada el 2026-11-28 ([evidencias](docs/entrega5/evidencia/README.md)); **pendiente** el video ([cierre](docs/entrega5/cierre.md)). Los despliegues de las entregas 4 y 5 ya se eliminaron y sus URL no responden: para volver a levantar la plataforma, seguir la [guía de despliegue](docs/entrega5/despliegue.md).
+**Estado:** entrega 5 desplegada con Terraform y verificada ([evidencias](docs/entrega5/evidencia/README.md), [video](https://youtu.be/ENIiMTosaQY), [cierre](docs/entrega5/cierre.md)). El despliegue de la entrega 4 se eliminó; para levantar la plataforma de nuevo, seguir la [guía de despliegue](docs/entrega5/despliegue.md).
 
 ## Documentación de entrega 5
 
 - [Análisis serverless](docs/entrega5/analisis-serverless.md).
 - [Arquitectura](docs/entrega5/arquitectura.md), con [diagramas](docs/entrega5/diagramas/).
 - [Despliegue con Terraform](docs/entrega5/despliegue.md).
-- [Evidencias](docs/entrega5/evidencia/README.md) y [video](docs/entrega5/video.md).
+- [Evidencias](docs/entrega5/evidencia/README.md).
+- [Video de sustentación](https://youtu.be/ENIiMTosaQY) ([guion](docs/entrega5/video.md)).
 
 ## Arquitectura
 

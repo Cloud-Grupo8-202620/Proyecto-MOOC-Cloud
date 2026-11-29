@@ -1,6 +1,6 @@
 # Video de sustentación — Entrega 5
 
-Enlace (acceso para el evaluador): **PENDIENTE — pegar aquí el enlace tras grabarlo** (máximo 20 minutos).
+Enlace (acceso para el evaluador): <https://youtu.be/ENIiMTosaQY>
 
 ## Antes de grabar
 

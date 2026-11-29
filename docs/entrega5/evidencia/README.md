@@ -44,6 +44,52 @@ En git solo están los `.example`; el estado y el `tfvars` están ignorados y la
 
 ![Secretos y estado](capturas/06-secretos-y-estado.png)
 
+## 6. Consola de Google Cloud
+
+Los mismos recursos vistos en la consola (en los registros, la columna de hora está en hora de Colombia).
+
+Los cuatro servicios activos. La función solo acepta tráfico interno y pide autenticación:
+
+![Servicios de Cloud Run](capturas/consola/01-servicios-cloud-run.jpg)
+
+El activador de la función escucha el topic `mooc4-media-scan`, tiene su propia cuenta de servicio y los reintentos habilitados. En la gráfica se ven los errores del principio y después las respuestas correctas:
+
+![Activador de la función](capturas/consola/02-activador-funcion.jpg)
+
+Topics y suscripciones. La suscripción `eventarc-...` la crea Eventarc para la función:
+
+![Temas de Pub/Sub](capturas/consola/03-temas-pubsub.jpg)
+
+![Suscripciones de Pub/Sub](capturas/consola/04-suscripciones-pubsub.jpg)
+
+Registros de la función durante los reintentos y la recuperación:
+
+![Registros de la función](capturas/consola/05-registros-funcion.jpg)
+
+El archivo EICAR detectado como infectado:
+
+![Archivo infectado](capturas/consola/06-archivo-infectado.jpg)
+
+El worker generando el HLS y saltándose el mensaje repetido:
+
+![Worker idempotente](capturas/consola/07-worker-idempotente.jpg)
+
+Cuentas de servicio separadas por rol, sin claves descargadas:
+
+![Cuentas de servicio](capturas/consola/08-cuentas-de-servicio.jpg)
+
+Los secretos (solo nombres), creados por Terraform:
+
+![Secretos](capturas/consola/09-secretos.jpg)
+
+Buckets, base de datos y la VM de soporte, que no tiene IP externa:
+
+![Buckets](capturas/consola/10-buckets.jpg)
+
+![Cloud SQL](capturas/consola/11-cloud-sql.jpg)
+
+![VM de soporte](capturas/consola/12-vm-soporte.jpg)
+
 ## Cosas que encontramos al desplegar
 
 - **ClamAV no arrancó la primera vez:** la VM intentó descargar la imagen antes de que Cloud NAT diera salida a internet. Agregamos reintentos en `support_startup.sh`. Después de aplicarlo reiniciamos la VM.

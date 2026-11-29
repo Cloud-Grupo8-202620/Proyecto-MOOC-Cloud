@@ -2,7 +2,7 @@
 
 API Go + procesamiento asíncrono, frontend React/Vite, PostgreSQL, Memorystore, ClamAV y almacenamiento de objetos: **tres servicios Cloud Run**, una **Cloud Run function** de segunda generación para el escaneo antimalware y **Pub/Sub** como mensajería, desplegados con Terraform.
 
-**Estado:** código y Terraform de la entrega 5 listos; **pendiente** el despliegue real, las evidencias y el video ([cierre](docs/entrega5/cierre.md)). El despliegue de la entrega 4 se eliminó el 2026-11-28 y sus URL ya no responden.
+**Estado:** entrega 5 desplegada con Terraform y verificada el 2026-11-28 ([evidencias](docs/entrega5/evidencia/README.md)); **pendiente** el video ([cierre](docs/entrega5/cierre.md)). Los despliegues de las entregas 4 y 5 ya se eliminaron y sus URL no responden: para volver a levantar la plataforma, seguir la [guía de despliegue](docs/entrega5/despliegue.md).
 
 ## Documentación de entrega 5
 
@@ -65,7 +65,7 @@ GitHub Actions ejecuta Go con race detector, integración PostgreSQL/Redis, buil
 ```bash
 cd backend && go test ./...
 cd ../frontend && pnpm run build
-cd ../scripts/IaC && terraform init -backend=false && terraform validate && terraform test
+cd ../scripts/IaC/entrega3 && terraform init -backend=false && terraform validate && terraform test
 cd cloudrun && terraform init -backend=false && terraform validate && terraform test
 ```
 

@@ -101,7 +101,7 @@ jobs:
       - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3.1.2
         with:
           terraform_version: 1.14.0
-      - working-directory: scripts/IaC
+      - working-directory: scripts/IaC/entrega3
         run: |
           terraform init -backend=false
           terraform fmt -check -recursive

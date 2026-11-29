@@ -115,14 +115,14 @@ gcloud config set project "$PROJECT_ID"
 
 ## Despliegue
 
-Seguir primero [el runbook de entrega 3](../../docs/entrega3/operacion.md).
+Seguir primero [el runbook de entrega 3](../../../docs/entrega3/operacion.md).
 La preparación del código no autoriza crear recursos. Comprobar inventario
 `mooc-*` y state; si existen recursos previos sin state, detenerse y mostrarlos.
 El registro ya existe en el proyecto de laboratorio: no ejecutar un apply
 parcial para recrearlo, ni importar o borrar recursos sin confirmación.
 
 ```bash
-cd scripts/IaC
+cd scripts/IaC/entrega3
 # Conservar terraform.tfvars y state locales existentes; no sobrescribirlos.
 terraform init
 terraform plan -out=plan.tfplan
@@ -236,10 +236,10 @@ responde 404.
 export ENV=gcp
 export ADMIN_PASS='...' SEED_PASSWORD='...'
 
-task -d ../../capacity-planning gcp:wait     # espera a /health por el balanceador
-task -d ../../capacity-planning gcp:reparto  # X-Served-By de 30 peticiones
-task -d ../../capacity-planning gcp:seed
-task -d ../../capacity-planning gcp:all
+task -d ../../../capacity-planning gcp:wait     # espera a /health por el balanceador
+task -d ../../../capacity-planning gcp:reparto  # X-Served-By de 30 peticiones
+task -d ../../../capacity-planning gcp:seed
+task -d ../../../capacity-planning gcp:all
 ```
 
 Para medir desde la región (`deploy_loadgen = true`), la VM `mooc-loadgen` llega
@@ -265,7 +265,7 @@ gcloud compute ssh mooc-queue --zone us-central1-a --tunnel-through-iap -- -L 80
 ## Estructura
 
 ```
-scripts/IaC/
+scripts/IaC/entrega3/
 ├── terraform.tf / providers.tf / variables.tf / locals.tf
 ├── network.tf      # VPC, subred, firewall por rol, NAT, Private Service Access
 ├── compute.tf      # plantillas, grupos, autoscalers, health checks, mooc-queue, loadgen

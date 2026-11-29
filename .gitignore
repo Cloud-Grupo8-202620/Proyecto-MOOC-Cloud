@@ -267,7 +267,7 @@ override.tf.json
 terraform.rc
 
 # Caddyfile generado en el arranque de Web Server
-scripts/IaC/deploy/Caddyfile
+scripts/IaC/entrega3/deploy/Caddyfile
 
 ### Pruebas de carga (k6) ###
 

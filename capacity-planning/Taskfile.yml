@@ -29,10 +29,10 @@ vars:
     sh: |
       if [ -n "${BASE_URL}" ]; then echo "${BASE_URL}";
       elif [ "${ENV:-local}" = "gcp" ]; then
-        terraform -chdir="${IAC_DIR:-../scripts/IaC}" output -raw app_url 2>/dev/null;
+        terraform -chdir="${IAC_DIR:-../scripts/IaC/entrega3}" output -raw app_url 2>/dev/null;
       else echo "https://localhost:8080"; fi
   IAC_DIR:
-    sh: echo "${IAC_DIR:-../scripts/IaC}"
+    sh: echo "${IAC_DIR:-../scripts/IaC/entrega3}"
   # URL del despliegue de GCP. Se resuelve aparte de BASE_URL porque las tareas
   # gcp:* tienen que fijarla como variable de la tarea llamada: `env:` no influye
   # al evaluar un `sh:`, así que poner ENV=gcp en el env de la tarea resolvía

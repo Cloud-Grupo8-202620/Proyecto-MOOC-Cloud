@@ -54,7 +54,7 @@ Terraform no devuelva URL (despliegue sin aplicar), que el state no tenga
 máquinas virtuales (despliegue a medias, con la IP reservada pero sin nada que la
 atienda) y que la aplicación aún no responda.
 
-El runbook completo está en [`scripts/IaC/README.md`](../scripts/IaC/README.md#correr-las-pruebas-de-carga-contra-el-despliegue).
+El runbook completo está en [`scripts/IaC/entrega3/README.md`](../scripts/IaC/entrega3/README.md#correr-las-pruebas-de-carga-contra-el-despliegue).
 
 ### El corpus es de un entorno
 

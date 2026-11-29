@@ -2,7 +2,7 @@
 
 ## Antes de crear recursos
 
-No ejecutar `apply`, publicación de imágenes, importación, borrado ni `destroy` sin permiso explícito del responsable en ese momento. Las lecturas y planes están permitidos. Trabajar en el directorio original `scripts/IaC`: el estado es local; no copiarlo a otro worktree.
+No ejecutar `apply`, publicación de imágenes, importación, borrado ni `destroy` sin permiso explícito del responsable en ese momento. Las lecturas y planes están permitidos. Trabajar en el directorio original `scripts/IaC/entrega3`: el estado es local; no copiarlo a otro worktree.
 
 1. Trabajar en `proyecto-2-cloud-509714` (`gcloud config set project proyecto-2-cloud-509714`) y consultar
    `gcloud compute instances list --filter='name~^mooc-'`.

@@ -45,7 +45,7 @@ Fuentes: [componentes.mmd](diagramas/componentes.mmd) y [despliegue.mmd](diagram
 
 ## Plantillas e inicialización
 
-Las plantillas definen SO, CPU/RAM mediante el tipo de máquina, discos, identidad y metadatos por rol. [variables.tf](../../scripts/IaC/variables.tf) es la fuente de valores predeterminados y [compute.tf](../../scripts/IaC/compute.tf) de la configuración efectiva. Los tres contenedores comparten una etiqueta inmutable de Artifact Registry, identificable por commit. El despliegue actual usa `b4d5568`; el commit evaluado por Sonar (`84657d6`) solo añade el `Dockerfile` y las pruebas, sin cambios de comportamiento de la aplicación.
+Las plantillas definen SO, CPU/RAM mediante el tipo de máquina, discos, identidad y metadatos por rol. [variables.tf](../../scripts/IaC/entrega3/variables.tf) es la fuente de valores predeterminados y [compute.tf](../../scripts/IaC/entrega3/compute.tf) de la configuración efectiva. Los tres contenedores comparten una etiqueta inmutable de Artifact Registry, identificable por commit. El despliegue actual usa `b4d5568`; el commit evaluado por Sonar (`84657d6`) solo añade el `Dockerfile` y las pruebas, sin cambios de comportamiento de la aplicación.
 
 `startup.sh` instala Docker, obtiene secretos de Secret Manager, espera las dependencias, descarga la imagen e inicia el rol. Las migraciones se serializan con `pg_advisory_lock`. Registrar `mooc/status` y `mooc/ready-uptime-sec`: la disponibilidad del proceso se verifica antes de instalar Ops Agent. Probar también un reinicio de cada rol para comprobar que no duplica procesos.
 

@@ -2,7 +2,7 @@
 # Construye y publica las imágenes api, worker y frontend en Artifact Registry
 # e imprime la etiqueta que va en terraform.tfvars (image_tag).
 #
-# Uso, desde scripts/IaC y con el repositorio ya creado:
+# Uso, desde scripts/IaC/entrega3 y con el repositorio ya creado:
 #   terraform apply -target=google_artifact_registry_repository.images
 #   ./scripts/publish_images.sh
 #

@@ -67,7 +67,7 @@ log "escribiendo ${CONFIG_FILE} (scrape=${TARGET:-ninguno}, intervalo=${INTERVAL
 mkdir -p "${CONFIG_DIR}"
 if [[ -n "${TARGET}" ]]; then
 	cat > "${CONFIG_FILE}" <<YAML
-# Generado por scripts/IaC/scripts/install_ops_agent.sh. No editar a mano:
+# Generado por scripts/IaC/entrega3/scripts/install_ops_agent.sh. No editar a mano:
 # se sobrescribe en cada arranque de la VM.
 metrics:
   receivers:
@@ -89,7 +89,7 @@ metrics:
 YAML
 else
 	cat > "${CONFIG_FILE}" <<YAML
-# Generado por scripts/IaC/scripts/install_ops_agent.sh. No editar a mano:
+# Generado por scripts/IaC/entrega3/scripts/install_ops_agent.sh. No editar a mano:
 # se sobrescribe en cada arranque de la VM.
 metrics:
   receivers:

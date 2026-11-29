@@ -64,7 +64,7 @@ Frente a la arquitectura objetivo del proyecto faltan el balanceador de carga, e
 
 ## Operación y recuperación
 
-El aprovisionamiento se hace con Terraform y el código vive en `scripts/IaC`. La única variable obligatoria es el identificador del proyecto, y el resto tiene valores por defecto razonables. El despliegue de la aplicación dentro de las máquinas no lo hace Terraform, sino los guiones de arranque, que clonan el repositorio, instalan las dependencias, construyen las imágenes y levantan los contenedores. La definición de los contenedores está en `scripts/IaC/deploy/docker-compose.cloud.yml`.
+El aprovisionamiento se hace con Terraform y el código vive en `scripts/IaC/entrega3`. La única variable obligatoria es el identificador del proyecto, y el resto tiene valores por defecto razonables. El despliegue de la aplicación dentro de las máquinas no lo hace Terraform, sino los guiones de arranque, que clonan el repositorio, instalan las dependencias, construyen las imágenes y levantan los contenedores. La definición de los contenedores está en `scripts/IaC/entrega3/deploy/docker-compose.cloud.yml`.
 
 No hay ningún secreto en el repositorio. La contraseña de PostgreSQL, la de Redis, la clave de firma del JWT y las credenciales de interoperabilidad de Cloud Storage se guardan en Secret Manager, y los procesos las leen al arrancar. Hay un archivo de ejemplo, `.env.example`, con todas las variables y valores de relleno, para que se vea qué hay que inyectar sin publicar ninguno. El archivo de variables de Terraform está excluido del control de versiones, y en las pruebas de capacidad las credenciales se inyectan en la sesión y nunca se pasan por metadatos de la máquina.
 

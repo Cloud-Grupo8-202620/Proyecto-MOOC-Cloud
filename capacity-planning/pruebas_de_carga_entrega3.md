@@ -27,7 +27,7 @@ Solo después de autorizar el despliegue y verificar [operación](../docs/entreg
 ```bash
 cd capacity-planning
 export ENV=gcp INSECURE_TLS=false
-export BASE_URL="$(terraform -chdir=../scripts/IaC output -raw app_url)"
+export BASE_URL="$(terraform -chdir=../scripts/IaC/entrega3 output -raw app_url)"
 # ADMIN_USER, ADMIN_PASS y SEED_PASSWORD se cargan en el entorno desde canal privado.
 task media:generate
 task seed:all
